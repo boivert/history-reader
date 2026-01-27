@@ -1,6 +1,6 @@
 # History Reader
 
-![History Reader](history_reader.png)
+![History Reader](preview_2.png)
 
 A self-hosted EPUB reader designed for reading books alongside LLMs. Load EPUBs, read chapters, and copy text directly to your favourite LLM. Built with FastAPI and vanilla JavaScript.
 
