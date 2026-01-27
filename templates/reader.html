@@ -5,93 +5,564 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ book.metadata.title }}</title>
     <style>
-        /* Layout */
-        body { margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; font-family: "Georgia", serif; background: #fff; }
+        /* ==================== LAYOUT ==================== */
 
-        /* Sidebar */
-        #sidebar { width: 300px; background: #f8f9fa; border-right: 1px solid #e9ecef; overflow-y: auto; padding: 20px; flex-shrink: 0; }
-        .nav-header { font-family: -apple-system, sans-serif; font-weight: bold; color: #495057; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #dee2e6; }
-        .nav-home { display: block; margin-bottom: 20px; color: #3498db; text-decoration: none; font-family: -apple-system, sans-serif; font-size: 0.9em; }
+        /* Base: single column on mobile */
+        body {
+            margin: 0;
+            padding: 0;
+            padding-top: 64px;  /* Account for fixed navbar */
+            display: block;
+            min-height: 100vh;
+            font-family: "Charter", "Georgia", serif;
+            background: #0a0a0a;
+            color: #e3e3e3;
+        }
+
+        /* XL screens: fixed layout */
+        @media (min-width: 1280px) {
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+
+        /* ==================== TOP NAVBAR ==================== */
+
+        #navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            display: grid;
+            grid-template-columns: 1fr 3fr 1fr;
+            align-items: center;
+            height: 64px;
+            padding: 0 24px;
+            background: #0a0a0a;
+        }
+
+        #navbar .nav-left {
+            justify-self: start;
+        }
+
+        #navbar .nav-center {
+            justify-self: center;
+        }
+
+        #navbar .nav-right {
+            justify-self: end;
+        }
+
+        /* ==================== PORTRAIT TOGGLE BUTTON ==================== */
+
+        #augur-toggle-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        #augur-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        #augur-toggle-btn.active {
+            color: #D6D6FF;
+        }
+
+        #augur-toggle-btn.active:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        #augur-toggle-btn svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        /* ==================== TOC SIDEBAR ==================== */
+
+        #sidebar {
+            display: none;  /* Hidden on mobile */
+            padding: 24px;
+            padding-top: 32px;
+            padding-bottom: 128px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            font-family: -apple-system, sans-serif;
+            box-sizing: border-box;
+            /* Hidden scrollbar - cross browser */
+            scrollbar-width: none;  /* Firefox */
+            -ms-overflow-style: none;  /* IE/Edge */
+        }
+        #sidebar::-webkit-scrollbar {
+            display: none;  /* Chrome/Safari */
+        }
+
+        @media (min-width: 1280px) {
+            #sidebar {
+                display: block;
+                position: fixed;
+                top: 64px;
+                left: 0;
+                width: 300px;
+                height: calc(100vh - 64px);
+                z-index: 40;
+            }
+        }
+
+        .nav-header { font-weight: 500; color: #e3e3e3; margin-bottom: 15px; }
+        .nav-home {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 9px 16px;
+            color: rgba(255, 255, 255, 0.5);
+            text-decoration: none;
+            font-size: 0.875rem;
+            line-height: 18px;
+            font-weight: 500;
+            font-family: -apple-system, sans-serif;
+            background: transparent;
+            border: none;
+            border-radius: 9999px;
+            transition: background 0.15s;
+        }
+        .nav-home:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .nav-home svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
 
         /* TOC Tree */
-        ul.toc-list { list-style: none; padding-left: 0; margin: 0; }
-        ul.toc-list ul { padding-left: 20px; } /* Indent children */
-        li.toc-item { margin-bottom: 8px; }
-        a.toc-link { text-decoration: none; color: #495057; font-size: 0.95em; display: block; padding: 4px 0; line-height: 1.4; }
-        a.toc-link:hover { color: #000; text-decoration: underline; }
-        a.toc-link.active { color: #d63384; font-weight: bold; }
+        .toc-list { padding: 0; margin: 0; }
 
-        /* Main Content */
-        #main { flex-grow: 1; overflow-y: auto; position: relative; scroll-behavior: smooth; }
-        .content-container { max-width: 700px; margin: 0 auto; padding: 60px 40px; line-height: 1.8; font-size: 1.15em; color: #212529; }
+        /* TOC item - flex container for dot + link */
+        .toc-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
 
-        /* Content Styling (Basic normalization for the book HTML) */
+        /* Active indicator dot */
+        .toc-dot {
+            width: 4px;
+            height: 4px;
+            margin-top: 7px;
+            flex-shrink: 0;
+            background: #fff;
+            transition: opacity 0.2s;
+            opacity: 0;
+        }
+        .toc-item.active .toc-dot { opacity: 1; }
+
+        /* TOC links */
+        a.toc-link {
+            text-decoration: none;
+            color: #fff;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.4;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+        a.toc-link:hover { opacity: 1; }
+        .toc-item.active a.toc-link {
+            opacity: 1;
+            text-shadow: 0.2px 0 0 currentColor;  /* Faux-bold without layout shift */
+        }
+
+        /* TOC depth indentation */
+        .toc-depth-0 { padding-left: 0; }
+        .toc-depth-1 { padding-left: 0.75rem; }
+        .toc-depth-2 { padding-left: 1.5rem; }
+        .toc-depth-3 { padding-left: 2.25rem; }
+
+        /* Sub-chapter container - collapsed by default */
+        .toc-children {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: max-height 0.3s ease-out, opacity 0.2s ease-out;
+        }
+
+        /* Expanded when parent chapter is active */
+        .toc-chapter.expanded > .toc-children {
+            max-height: 2000px;  /* Large enough for any sub-list */
+            opacity: 1;
+        }
+
+        /* ==================== MAIN CONTENT ==================== */
+
+        #main {
+            overflow-y: auto;
+            padding: 2rem 1rem;
+            scroll-behavior: smooth;
+        }
+
+        @media (min-width: 1280px) {
+            #main {
+                position: fixed;
+                top: 64px;
+                left: 0;
+                right: 0;
+                height: calc(100vh - 64px);
+                padding: 2rem 24px;
+                z-index: 30;
+            }
+        }
+
+        .content-container {
+            max-width: 692px;
+            margin: 0 auto;
+            line-height: 1.8;
+            font-size: 1.1em;
+            color: rgb(255, 255, 255);
+        }
+
+        /* Content Styling */
         .book-content img { max-width: 100%; height: auto; display: block; margin: 20px auto; }
-        .book-content h1, .book-content h2, .book-content h3 { font-family: -apple-system, sans-serif; margin-top: 1.5em; color: #333; }
-        .book-content p { margin-bottom: 1.5em; text-align: justify; }
+        .book-content h1, .book-content h2, .book-content h3 { font-family: -apple-system, sans-serif; margin-top: 1.5em; color: rgb(255, 255, 255); }
+        .book-content p { margin-bottom: 1.5em; text-align: justify; color: rgba(255, 255, 255, 0.7); }
+        /* Chapter titles use <p> with special classes - keep them full white, no top margin */
+        .book-content p[class*="chap"], .book-content p.level, .book-content p.noindent:first-of-type { color: rgb(255, 255, 255); }
+        .book-content p[class*="chap"] { margin-top: 0; }
 
         /* Navigation Footer */
-        .chapter-nav { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 20px; border-top: 1px solid #eee; font-family: -apple-system, sans-serif; }
-        .nav-btn { text-decoration: none; color: #3498db; font-weight: bold; padding: 10px 20px; border: 1px solid #3498db; border-radius: 4px; transition: all 0.2s; }
-        .nav-btn:hover { background: #3498db; color: white; }
-        .nav-btn.disabled { opacity: 0.5; pointer-events: none; border-color: #ccc; color: #ccc; }
+        .chapter-nav { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 20px; border-top: 1px solid #333; font-family: -apple-system, sans-serif; }
+        .nav-btn { text-decoration: none; color: #ffffff; font-weight: bold; padding: 10px 20px; border: 1px solid #ffffff; border-radius: 4px; transition: all 0.2s; }
+        .nav-btn:hover { background: #ffffff; color: #0a0a0a; }
+        .nav-btn.disabled { opacity: 0.5; pointer-events: none; border-color: #444; color: #444; }
+
+        /* ==================== FIGURE REFERENCE STYLING ==================== */
+
+        /* Rest State: The default appearance */
+        .book-content a[href*="#img"] {
+            color: rgba(255, 255, 255, 0.8); /* Solid white at 70% opacity */
+            text-decoration: underline;      /* Keep the underline to signify it is a link */
+            text-underline-offset: 3px;      /* Professional spacing for the underline */
+            transition: color 0.2s ease;     /* Smooth transition between states */
+        }
+
+        /* Hover State: The interaction appearance */
+        .book-content a[href*="#img"]:hover {
+            color: rgba(255, 255, 255, 1.0); /* Full solid white */
+            text-decoration: underline;      /* Maintain the underline */
+        }
+        
+        /* ==================== UNIVERSAL CONTENT LINKS ==================== */
+
+        /* This targets ANY link within .book-content. 
+        We use the :not() pseudo-class to ensure we don't accidentally 
+        style Augur highlights if they were ever wrapped in links.
+        */
+        .book-content a:not(.nav-btn) {
+            color: rgba(255, 255, 255, 0.8); 
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            transition: color 0.2s ease;
+        }
+
+        .book-content a:not(.nav-btn):hover {
+            color: rgba(255, 255, 255, 1.0);
+        }
+
+        /* ==================== AUGUR PANEL ==================== */
+
+        /* Mobile: slide-in panel from right */
+        #augur-panel {
+            position: fixed;
+            right: 0;
+            top: 64px;
+            width: 300px;
+            height: calc(100vh - 64px);
+            background: #0a0a0a;
+            border-left: 1px solid #2a2a2a;
+            padding: 20px;
+            padding-top: 24px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            font-family: -apple-system, sans-serif;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            z-index: 90;
+            box-sizing: border-box;
+        }
+
+        #augur-panel.open {
+            transform: translateX(0);
+        }
+
+        /* Desktop: floating popup card anchored to button */
+        @media (min-width: 1280px) {
+            #augur-panel {
+                position: fixed;
+                top: 64px;
+                right: 24px;
+                width: 300px;
+                max-height: calc(100vh - 96px);
+                border: 1px solid #2a2a2a;
+                border-radius: 12px;
+                transform: none;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+            }
+
+            #augur-panel.open {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+        }
+
+        #augur-content {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        #portrait-image-container {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        #portrait-image-container img {
+            max-width: 100%;
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        #augur-loading {
+            color: #666;
+            font-size: 0.9em;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        #augur-empty {
+            color: #666;
+            font-size: 0.9em;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        #augur-carousel {
+            text-align: center;
+        }
+
+        .augur-name {
+            font-weight: bold;
+            font-size: 1em;
+            color: #e3e3e3;
+            text-align: left;
+            margin-bottom: 10px;
+        }
+
+        .augur-description {
+            font-size: 0.8em;
+            color: #888;
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        #portrait-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto 15px auto;
+        }
+
+        .augur-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .augur-nav-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            background: transparent;
+            border: 1px solid #333;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .augur-nav-btn:hover:not(:disabled) {
+            background: #2a2a2a;
+            border-color: #444;
+        }
+
+        .augur-nav-btn:hover:not(:disabled) svg {
+            fill: #fff;
+        }
+
+        .augur-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .augur-nav-btn svg {
+            fill: #9c9da1;
+            transition: fill 0.2s;
+        }
+
+        #portrait-counter {
+            color: #888;
+            font-size: 0.85em;
+        }
+
+        /* Augur name highlighting */
+        .augur-highlight {
+            color: rgba(214, 214, 255, 0.7);
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .augur-highlight:hover,
+        .augur-highlight.active {
+            color: rgba(214, 214, 255, 1);
+        }
+
+        .augur-highlight:hover {
+            text-decoration: underline;
+        }
+
+        /* ==================== TOC COPY BUTTON ==================== */
+
+        .toc-copy-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            margin-left: auto;
+            padding: 0;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s, background 0.15s, color 0.15s;
+        }
+
+        .toc-item:hover .toc-copy-btn {
+            opacity: 1;
+        }
+
+        .toc-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .toc-copy-btn.copied {
+            opacity: 1;
+            color: #4ade80;
+        }
+
+        .toc-copy-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
 
     </style>
 </head>
 <body>
 
+    <!-- TOP NAVBAR -->
+    <header id="navbar">
+        <div class="nav-left">
+            <a href="/" class="nav-home">
+                <svg width="16" height="16" viewBox="0 0 16 16" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.78 4.78a.75.75 0 0 0-1.06-1.06l-4 4a.75.75 0 0 0-.007 1.054l3.903 4a.75.75 0 0 0 1.073-1.048l-3.385-3.47L9.78 4.78Z"></path>
+                </svg>
+                <span>Back to Library</span>
+            </a>
+        </div>
+        <div class="nav-center"></div>
+        <div class="nav-right">
+            <button id="augur-toggle-btn" onclick="toggleAugurPanel()" title="Toggle portraits panel">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
+                    <path d="M180-217q60-56 135.9-90.5 75.89-34.5 164-34.5 88.1 0 164.1 34.5T780-217v-563H180v563Zm302-204q58 0 98-40t40-98q0-58-40-98t-98-40q-58 0-98 40t-40 98q0 58 40 98t98 40ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm43-60h513q-62-53-125.5-77.5T480-282q-67 0-130.5 24.5T223-180Zm259-301q-32.5 0-55.25-22.75T404-559q0-32.5 22.75-55.25T482-637q32.5 0 55.25 22.75T560-559q0 32.5-22.75 55.25T482-481Zm-2-18Z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
     <!-- SIDEBAR -->
     <div id="sidebar">
-        <a href="/" class="nav-home">← Back to Library</a>
         <div class="nav-header">{{ book.metadata.title }}</div>
 
-        <!-- Recursive Macro for TOC -->
-        {% macro render_toc(items) %}
-            <ul class="toc-list">
+        <!-- Recursive Macro for TOC with depth-based indentation and collapsible children -->
+        {% macro render_toc(items, depth=0) %}
             {% for item in items %}
-                <li class="toc-item">
-                    <!--
-                        Matching Logic:
-                        If the TOC item filename matches the current chapter filename, mark active.
-                        Ideally we match spine indices, but Reader 3 TOC maps to filenames.
-                        We use a simple hash matching logic here.
-                    -->
-                    {% set is_active = current_chapter.href == item.file_href %}
+                {% set has_children = item.children | length > 0 %}
+                {% set file_matches = current_chapter.href == item.file_href or current_chapter.href == item.file_href.split('#')[0] %}
+                {% set is_active = file_matches and not item.anchor %}
+                {% set anchor = item.href.split('#')[1] if '#' in item.href else '' %}
 
-                    <!--
-                       We need to find which linear chapter index (0, 1, 2) corresponds
-                       to this TOC entry file.
-                       Since that's hard to calculate in Jinja, we just link to the
-                       file anchor. BUT, to make our linear navigation work, we
-                       rely on the fact that the user is currently reading 'chapter_index'.
-
-                       Ideally, clicking a TOC link should find the 'index' of that file.
-                       For simplicity in this version: We link to the 'href' (filename)
-                       and let JavaScript or Backend handle it?
-
-                       Actually, let's just link to the file. The browser interprets #anchors.
-                       However, our router uses /read/book/INDEX.
-
-                       SIMPLE FIX: We won't link the TOC to the route index in this simple version
-                       unless we build a map. We will visually show structure,
-                       but rely on "Previous/Next" for linear reading.
-
-                       BETTER FIX: Use JavaScript to match filenames.
-                    -->
-                    <a href="#" onclick="findAndGo('{{ item.file_href }}')"
-                       class="toc-link {% if is_active %}active{% endif %}">
-                        {{ item.title }}
-                    </a>
-
+                <div class="toc-chapter {% if has_children %}has-children{% endif %}"
+                     data-href="{{ item.file_href }}"
+                     data-anchor="{{ anchor }}">
+                    <div class="toc-item toc-depth-{{ depth }} {% if is_active %}active{% endif %}">
+                        <div class="toc-dot"></div>
+                        <a href="#" onclick="findAndGo('{{ item.href }}'); return false;"
+                           class="toc-link" data-anchor="{{ anchor }}">
+                            {{ item.title }}
+                        </a>
+                        <button class="toc-copy-btn"
+                                data-file-href="{{ item.file_href }}"
+                                data-anchor="{{ anchor }}"
+                                title="Copy text"
+                                onclick="copyTocText(this, event)">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+                                <path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z"/>
+                            </svg>
+                        </button>
+                    </div>
                     {% if item.children %}
-                        {{ render_toc(item.children) }}
+                        <div class="toc-children">
+                            {{ render_toc(item.children, depth + 1) }}
+                        </div>
                     {% endif %}
-                </li>
+                </div>
             {% endfor %}
-            </ul>
         {% endmacro %}
 
-        {{ render_toc(book.toc) }}
+        <div class="toc-list">
+            {{ render_toc(book.toc, 0) }}
+        </div>
     </div>
 
     <!-- MAIN CONTENT -->
@@ -108,7 +579,7 @@
                     <span class="nav-btn disabled">← Previous</span>
                 {% endif %}
 
-                <span style="color: #999; padding: 10px;">
+                <span style="color: #666; padding: 10px;">
                     Section {{ chapter_index + 1 }} of {{ book.spine|length }}
                 </span>
 
@@ -121,33 +592,528 @@
         </div>
     </div>
 
+    <!-- AUGUR PANEL -->
+    <div id="augur-panel" class="closed">
+        <div id="augur-content">
+            <div id="augur-loading" style="display:none;">Extracting portraits...</div>
+            <div id="augur-empty">Scroll to see portraits</div>
+            <div id="augur-carousel" style="display:none;">
+                <div class="augur-nav">
+                    <button type="button" onclick="prevPortrait()" id="btn-prev" class="augur-nav-btn" aria-label="Previous portrait">
+                        <svg width="16" height="16" viewBox="0 0 16 16" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9.78 4.78a.75.75 0 0 0-1.06-1.06l-4 4a.75.75 0 0 0-.007 1.054l3.903 4a.75.75 0 0 0 1.073-1.048l-3.385-3.47L9.78 4.78Z"></path>
+                        </svg>
+                    </button>
+                    <span id="portrait-counter">1 / 3</span>
+                    <button type="button" onclick="nextPortrait()" id="btn-next" class="augur-nav-btn" aria-label="Next portrait">
+                        <svg width="16" height="16" viewBox="0 0 16 16" role="img" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.47 11.47a.75.75 0 1 0 1.06 1.06l4-4a.75.75 0 0 0 .007-1.054l-3.903-4a.75.75 0 1 0-1.073 1.048l3.385 3.47L6.47 11.47Z"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="augur-name" id="portrait-name"></div>
+                <div class="augur-description" id="portrait-description"></div>
+                <div id="portrait-image-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page data for JavaScript -->
+    <script id="page-data" type="application/json">{{ page_data_json | safe }}</script>
+
     <script>
-        // Helper to map TOC filenames to Spine Indices
-        // Pass the spine data from python to JS
-        const spineMap = {
-            {% for ch in book.spine %}
-            "{{ ch.href }}": {{ ch.order }},
-            {% endfor %}
-        };
+        // ==================== PAGE DATA ====================
+        const pageData = JSON.parse(document.getElementById('page-data').textContent);
+
+        // ==================== AUGUR PANEL TOGGLE ====================
+
+        function isPanelOpen() {
+            return document.getElementById('augur-panel').classList.contains('open');
+        }
+
+        function toggleAugurPanel() {
+            const panel = document.getElementById('augur-panel');
+            const btn = document.getElementById('augur-toggle-btn');
+
+            const wasOpen = panel.classList.contains('open');
+
+            panel.classList.toggle('open');
+            panel.classList.toggle('closed');
+            btn.classList.toggle('active', panel.classList.contains('open'));
+
+            if (!wasOpen) {
+                // Panel just opened - trigger portrait extraction
+                onScrollStop();
+            } else {
+                // Panel just closed - clear highlights
+                clearHighlights();
+            }
+        }
+
+        // Close panel with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const panel = document.getElementById('augur-panel');
+                const btn = document.getElementById('augur-toggle-btn');
+                if (panel.classList.contains('open')) {
+                    panel.classList.remove('open');
+                    panel.classList.add('closed');
+                    btn.classList.remove('active');
+                    clearHighlights();
+                }
+            }
+        });
+
+        // ==================== TOC NAVIGATION ====================
+
+        // Page data from JSON block
+        const spineMap = pageData.spineMap;
+        const currentChapterIdx = pageData.chapterIndex;
+        const currentChapterHref = pageData.chapterHref;
+        const bookId = pageData.bookId;
 
         function findAndGo(filename) {
-            // The TOC usually has specific filenames e.g. "text/part001.html"
-            // Sometimes it has anchors "text/part001.html#header"
-            // We strip the anchor to find the page index
-            const cleanFile = filename.split('#')[0];
-            const anchor = filename.split('#')[1];
-
+            const parts = filename.split('#');
+            const cleanFile = parts[0];
+            const anchor = parts[1] || null;
             const idx = spineMap[cleanFile];
 
-            if (idx !== undefined) {
-                let url = "/read/{{ book_id }}/" + idx;
-                // If there was an anchor, we could try to scroll to it,
-                // but simple page loads often lose anchor position without extra JS.
-                // Let's just go to the page.
-                window.location.href = url;
-            } else {
+            if (idx === undefined) {
                 console.log("Could not find index for", filename);
+                return;
             }
+
+            // If same chapter, scroll to anchor or top
+            if (idx === currentChapterIdx) {
+                if (anchor) {
+                    const target = document.getElementById(anchor);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        return;
+                    }
+                } else {
+                    document.getElementById('main').scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+            }
+
+            // If clicking a chapter, expand it in TOC
+            expandChapterByHref(cleanFile);
+
+            // Navigate to chapter (with anchor if present)
+            let url = "/read/" + bookId + "/" + idx;
+            if (anchor) {
+                url += "#" + anchor;
+            }
+            window.location.href = url;
+        }
+
+        // ==================== TOC SCROLL SPY ====================
+
+        const tocState = {
+            activeHeading: null,
+            previousHeading: null,
+            expandedChapter: null
+        };
+
+        // Expand a chapter by its file href (collapse others only if needed)
+        function expandChapterByHref(fileHref) {
+            const target = document.querySelector(`.toc-chapter.has-children[data-href="${fileHref}"]`);
+
+            // Collapse only chapters that aren't the target or its ancestors
+            document.querySelectorAll('.toc-chapter.expanded').forEach(el => {
+                if (el !== target && !el.contains(target)) {
+                    el.classList.remove('expanded');
+                }
+            });
+
+            // Expand the target and all its ancestors
+            if (target) {
+                target.classList.add('expanded');
+                let parent = target.parentElement?.closest('.toc-chapter.has-children');
+                while (parent) {
+                    parent.classList.add('expanded');
+                    parent = parent.parentElement?.closest('.toc-chapter.has-children');
+                }
+            }
+        }
+
+        // Update TOC active state based on heading ID
+        function updateTOCActive(headingId) {
+            // Find the new active link
+            const activeLink = headingId
+                ? document.querySelector(`.toc-link[data-anchor="${headingId}"]`)
+                : null;
+            const newActiveItem = activeLink?.closest('.toc-item') || null;
+
+            // Only update if the active item actually changed
+            const currentActive = document.querySelector('.toc-item.active');
+            if (currentActive === newActiveItem) return;
+
+            // Swap active class
+            if (currentActive) currentActive.classList.remove('active');
+            if (newActiveItem) newActiveItem.classList.add('active');
+
+            // Expand the parent chapter of this sub-item (if any)
+            if (activeLink) {
+                const parentChapter = activeLink.closest('.toc-chapter')?.parentElement?.closest('.toc-chapter.has-children');
+                if (parentChapter && !parentChapter.classList.contains('expanded')) {
+                    parentChapter.classList.add('expanded');
+                }
+            }
+
+            // Always keep the current chapter's parent expanded
+            const currentChapterEl = document.querySelector(`.toc-chapter.has-children[data-href="${currentChapterHref}"]`);
+            if (currentChapterEl && !currentChapterEl.classList.contains('expanded')) {
+                currentChapterEl.classList.add('expanded');
+            }
+        }
+
+        // Initialize scroll spy with Intersection Observer
+        function initScrollSpy() {
+            // Find all headings in content that have IDs (potential anchors)
+            const headings = document.querySelectorAll('.book-content h1[id], .book-content h2[id], .book-content h3[id], .book-content h4[id], .book-content p[id]');
+
+            if (headings.length === 0) return;
+
+            const mainEl = document.getElementById('main');
+
+            // Track which heading is closest above the center line
+            function updateActiveFromScroll() {
+                const mainRect = mainEl.getBoundingClientRect();
+                const centerY = mainRect.top + mainRect.height / 2;
+
+                let activeHeading = null;
+                let closestDistance = Infinity;
+
+                headings.forEach(heading => {
+                    const rect = heading.getBoundingClientRect();
+                    // Heading must be above the center line
+                    if (rect.top <= centerY) {
+                        const distance = centerY - rect.top;
+                        if (distance < closestDistance) {
+                            closestDistance = distance;
+                            activeHeading = heading;
+                        }
+                    }
+                });
+
+                if (activeHeading && activeHeading.id !== tocState.activeHeading) {
+                    tocState.previousHeading = tocState.activeHeading;
+                    tocState.activeHeading = activeHeading.id;
+                    updateTOCActive(activeHeading.id);
+                }
+            }
+
+            // Throttled scroll handler
+            let ticking = false;
+            mainEl.addEventListener('scroll', () => {
+                if (!ticking) {
+                    requestAnimationFrame(() => {
+                        updateActiveFromScroll();
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            });
+
+            // Initial check
+            updateActiveFromScroll();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Expand current chapter (and its ancestors)
+            expandChapterByHref(currentChapterHref);
+
+            // Initialize scroll spy
+            initScrollSpy();
+
+            // Handle anchor in URL on page load
+            if (window.location.hash) {
+                const anchor = window.location.hash.substring(1);
+                const target = document.getElementById(anchor);
+                if (target) {
+                    setTimeout(() => {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        updateTOCActive(anchor);
+                    }, 100);
+                }
+            }
+        });
+
+        // ==================== AUGUR ====================
+
+        // State
+        const augurState = {
+            portraits: [],
+            currentIndex: 0,
+            fetchedHashes: new Set(),
+            isLoading: false
+        };
+
+        // DOM elements
+        const mainEl = document.getElementById('main');
+        const loadingEl = document.getElementById('augur-loading');
+        const emptyEl = document.getElementById('augur-empty');
+        const carouselEl = document.getElementById('augur-carousel');
+        const nameEl = document.getElementById('portrait-name');
+        const descEl = document.getElementById('portrait-description');
+        const imageContainerEl = document.getElementById('portrait-image-container');
+        const counterEl = document.getElementById('portrait-counter');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        // Simple hash function for caching
+        function simpleHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return hash.toString();
+        }
+
+        // Get text from visible paragraphs
+        function getViewportText() {
+            const paragraphs = mainEl.querySelectorAll('.book-content p');
+            const visible = [];
+            const mainRect = mainEl.getBoundingClientRect();
+
+            for (const p of paragraphs) {
+                const rect = p.getBoundingClientRect();
+                // Check if paragraph is within main's visible area
+                if (rect.top < mainRect.bottom && rect.bottom > mainRect.top) {
+                    const text = p.textContent.trim();
+                    if (text.length > 10) { // Skip very short paragraphs
+                        visible.push(text);
+                    }
+                }
+            }
+
+            return visible.join('\n');
+        }
+
+        // Show/hide UI states
+        function showLoading(show) {
+            augurState.isLoading = show;
+            loadingEl.style.display = show ? 'block' : 'none';
+            if (show) {
+                emptyEl.style.display = 'none';
+                carouselEl.style.display = 'none';
+            }
+        }
+
+        function showEmpty() {
+            emptyEl.style.display = 'block';
+            carouselEl.style.display = 'none';
+            loadingEl.style.display = 'none';
+        }
+
+        function showCarousel() {
+            emptyEl.style.display = 'none';
+            loadingEl.style.display = 'none';
+            carouselEl.style.display = 'block';
+            showPortrait(0);
+        }
+
+        // Display a specific portrait
+        function showPortrait(index) {
+            if (augurState.portraits.length === 0) return;
+
+            // Clamp index
+            index = Math.max(0, Math.min(index, augurState.portraits.length - 1));
+            augurState.currentIndex = index;
+
+            const portrait = augurState.portraits[index];
+
+            // Update name and description
+            nameEl.textContent = portrait.name;
+            descEl.textContent = portrait.description || '';
+
+            // Update image (all portraits in list have images due to filtering)
+            imageContainerEl.innerHTML = `<img id="portrait-image" src="${portrait.image_url}" alt="${portrait.name}">`;
+
+            // Update counter
+            counterEl.textContent = `${index + 1} / ${augurState.portraits.length}`;
+
+            // Update button states
+            btnPrev.disabled = index === 0;
+            btnNext.disabled = index === augurState.portraits.length - 1;
+
+            // Update highlight active states
+            document.querySelectorAll('.augur-highlight.active').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelectorAll(`.augur-highlight[data-portrait-index="${index}"]`).forEach(el => {
+                el.classList.add('active');
+            });
+        }
+
+        function nextPortrait() {
+            showPortrait(augurState.currentIndex + 1);
+        }
+
+        function prevPortrait() {
+            showPortrait(augurState.currentIndex - 1);
+        }
+
+        // Clear previous highlights
+        function clearHighlights() {
+            const highlights = mainEl.querySelectorAll('.augur-highlight');
+            for (const span of highlights) {
+                span.replaceWith(span.textContent);
+            }
+        }
+
+        // Highlight names in visible text
+        function highlightNames(portraits) {
+            // Clear old highlights first
+            clearHighlights();
+
+            // Build mapping: text_match → portrait index
+            const nameToIndex = new Map();
+            const allNames = [];
+
+            for (let i = 0; i < portraits.length; i++) {
+                const matches = portraits[i].text_matches && portraits[i].text_matches.length > 0
+                    ? portraits[i].text_matches
+                    : [portraits[i].name];
+                for (const match of matches) {
+                    nameToIndex.set(match.toLowerCase(), i);
+                    allNames.push(match);
+                }
+            }
+
+            // Remove duplicates and sort by length descending to match longer names first
+            const uniqueNames = [...new Set(allNames)];
+            uniqueNames.sort((a, b) => b.length - a.length);
+
+            // Only highlight paragraphs in viewport
+            const paragraphs = mainEl.querySelectorAll('.book-content p');
+            const mainRect = mainEl.getBoundingClientRect();
+
+            for (const p of paragraphs) {
+                const rect = p.getBoundingClientRect();
+                // Only process visible paragraphs
+                if (rect.top < mainRect.bottom && rect.bottom > mainRect.top) {
+                    let html = p.innerHTML;
+                    for (const name of uniqueNames) {
+                        // Escape special regex characters in name
+                        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        // Get portrait index for this name
+                        const index = nameToIndex.get(name.toLowerCase());
+                        // Match name with flexible word boundaries (handles curly quotes, etc.)
+                        const regex = new RegExp(`(?<![a-zA-Z])(${escaped})(?![a-zA-Z])`, 'g');
+                        html = html.replace(regex, `<span class="augur-highlight" data-portrait-index="${index}">$1</span>`);
+                    }
+                    p.innerHTML = html;
+                }
+            }
+
+            // Attach click handlers to highlights
+            document.querySelectorAll('.augur-highlight').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.portraitIndex);
+                    if (!isNaN(index)) {
+                        showPortrait(index);
+                        // Open Augur panel when clicking a name
+                        const panel = document.getElementById('augur-panel');
+                        const btn = document.getElementById('augur-toggle-btn');
+                        panel.classList.add('open');
+                        panel.classList.remove('closed');
+                        btn.classList.add('active');
+                    }
+                });
+            });
+        }
+
+        // Main scroll stop handler
+        async function onScrollStop() {
+            if (!isPanelOpen()) return;  // Only extract when panel is open
+            if (augurState.isLoading) return;
+
+            const text = getViewportText();
+            if (!text.trim()) return;
+
+            const hash = simpleHash(text);
+            if (augurState.fetchedHashes.has(hash)) return;
+            augurState.fetchedHashes.add(hash);
+
+            showLoading(true);
+
+            try {
+                const response = await fetch('/api/augur', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                const data = await response.json();
+
+                // Filter to only portraits with images
+                const withImages = (data.portraits || []).filter(p => p.image_url);
+
+                if (withImages.length > 0) {
+                    augurState.portraits = withImages;
+                    augurState.currentIndex = 0;
+                    highlightNames(withImages);
+                    showCarousel();
+                } else {
+                    showEmpty();
+                }
+            } catch (error) {
+                console.error('Augur error:', error);
+                showEmpty();
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Debounced scroll listener - only active when panel is open
+        let scrollTimeout;
+        mainEl.addEventListener('scroll', () => {
+            if (!isPanelOpen()) return;
+            clearTimeout(scrollTimeout);
+            scrollTimeout = setTimeout(onScrollStop, 500);
+        });
+
+        // ==================== TOC COPY ====================
+
+        async function copyTocText(button, event) {
+            event.stopPropagation();
+            event.preventDefault();
+
+            const fileHref = button.dataset.fileHref;
+            const anchor = button.dataset.anchor;
+
+            let url = `/api/copy-text/${bookId}/${encodeURIComponent(fileHref)}`;
+            if (anchor) {
+                url += `?anchor=${encodeURIComponent(anchor)}`;
+            }
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch text');
+                const data = await response.json();
+                await navigator.clipboard.writeText(data.text);
+                showCopiedFeedback(button);
+            } catch (err) {
+                console.error('Copy failed:', err);
+            }
+        }
+
+        function showCopiedFeedback(button) {
+            const originalSVG = button.innerHTML;
+            button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+                <path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/>
+            </svg>`;
+            button.classList.add('copied');
+
+            setTimeout(() => {
+                button.innerHTML = originalSVG;
+                button.classList.remove('copied');
+            }, 1500);
         }
     </script>
 </body>

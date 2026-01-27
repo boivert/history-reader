@@ -12,3 +12,12 @@ wheels/
 # Custom
 *_data/
 *.epub
+
+# Environment
+.env
+
+# OS files
+.DS_Store
+
+# Claude Code
+.claude/
