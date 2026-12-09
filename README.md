@@ -4,6 +4,8 @@
 
 A self-hosted EPUB reader designed for reading books alongside LLMs. Load EPUBs, read chapters, and copy text directly to your favourite LLM. Built with FastAPI and vanilla JavaScript.
 
+Built on Andrej Karpathy's [reader3](https://github.com/karpathy/reader3); I added Augur portraits, the nested TOC and copy-to-clipboard.
+
 ## Features
 
 - **EPUB library** — Process any EPUB file into a local library. Add books with a single command, remove by deleting a folder.
